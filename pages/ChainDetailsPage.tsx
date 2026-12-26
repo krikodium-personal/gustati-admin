@@ -8,6 +8,7 @@ import { resolveFeeTier, formatFeePercent, PlatformFeeTier } from '../lib/platfo
 import { Chain, MenuMode, MENU_MODES, Restaurant } from '../types';
 import NewRestaurantModal from '../components/NewRestaurantModal';
 import DuplicateLocalModal from '../components/DuplicateLocalModal';
+import Presence from '../components/Presence';
 
 // Restaurante (cadena): sus datos, el modo de menú y la lista de locales.
 const PERIODS = [
@@ -216,6 +217,7 @@ const ChainDetailsPage: React.FC<{ isSuper?: boolean; canEditLocals?: boolean; c
 
   return (
     <div className="max-w-6xl mx-auto space-y-10 animate-in fade-in duration-500 pb-24">
+      <Presence kind="modal">
       {toDuplicate && chain && (
         <DuplicateLocalModal
           local={toDuplicate}
@@ -229,11 +231,17 @@ const ChainDetailsPage: React.FC<{ isSuper?: boolean; canEditLocals?: boolean; c
           }}
         />
       )}
-      <NewRestaurantModal isOpen={showNewLocal} chainId={chain.id} onClose={() => setShowNewLocal(false)} onSuccess={load} />
+      </Presence>
+      <Presence kind="modal">
+      {showNewLocal && <NewRestaurantModal isOpen chainId={chain.id} onClose={() => setShowNewLocal(false)} onSuccess={load} />}
+      </Presence>
+      <Presence kind="modal">
       {toEdit && (
         <NewRestaurantModal isOpen chainId={chain.id} initialData={toEdit} onClose={() => setToEdit(null)} onSuccess={() => { setMessage({ type: 'success', text: `Datos de «${toEdit.name}» actualizados.` }); load(); }} />
       )}
+      </Presence>
 
+      <Presence kind="modal">
       {confirmMode && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-md bg-white rounded-[2rem] p-8 shadow-2xl border border-gray-100">
@@ -258,7 +266,9 @@ const ChainDetailsPage: React.FC<{ isSuper?: boolean; canEditLocals?: boolean; c
           </div>
         </div>
       )}
+      </Presence>
 
+      <Presence kind="modal">
       {toDelete && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-md bg-white rounded-[2rem] p-8 shadow-2xl border border-gray-100">
@@ -279,6 +289,7 @@ const ChainDetailsPage: React.FC<{ isSuper?: boolean; canEditLocals?: boolean; c
           </div>
         </div>
       )}
+      </Presence>
 
       <div className="flex items-center gap-6">
         {isSuper && <button onClick={() => navigate('/super-admin/restaurants')} className="p-4 bg-white border border-gray-100 rounded-2xl text-gray-400 hover:text-indigo-600 hover:shadow-lg transition-all">
@@ -311,6 +322,7 @@ const ChainDetailsPage: React.FC<{ isSuper?: boolean; canEditLocals?: boolean; c
         </div>
       </div>
 
+      <Presence kind="modal">
       {editando && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40" onClick={cerrarEdicion}>
           <div role="dialog" aria-modal="true" aria-label="Editar restaurante" className="w-full max-w-md bg-white rounded-[2rem] p-8 shadow-2xl border border-gray-100" onClick={e => e.stopPropagation()}>
@@ -345,6 +357,7 @@ const ChainDetailsPage: React.FC<{ isSuper?: boolean; canEditLocals?: boolean; c
           </div>
         </div>
       )}
+      </Presence>
 
       {message && (
         <div className={`p-4 rounded-2xl text-sm font-bold border ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-600 border-rose-100'}`}>
@@ -472,13 +485,15 @@ const ChainDetailsPage: React.FC<{ isSuper?: boolean; canEditLocals?: boolean; c
                     >
                       <MoreVertical size={20} />
                     </button>
+                    <Presence kind="menu">
                     {menuLocal === l.id && (
-                      <div role="menu" className="absolute right-0 mt-1 w-48 bg-white border border-gray-100 rounded-xl shadow-xl py-1 z-20">
+                      <div role="menu" className="origin-top-right absolute right-0 mt-1 w-48 bg-white border border-gray-100 rounded-xl shadow-xl py-1 z-20">
                         <button role="menuitem" onClick={() => { setMenuLocal(null); setToEdit(l); }} className="w-full text-left px-4 py-2.5 text-sm text-gray-800 hover:bg-gray-50 flex items-center gap-2"><Edit3 size={15} /> Editar datos</button>
                         <button role="menuitem" onClick={() => { setMenuLocal(null); setToDuplicate(l); }} className="w-full text-left px-4 py-2.5 text-sm text-gray-800 hover:bg-gray-50 flex items-center gap-2"><Copy size={15} /> Duplicar local</button>
                         <button role="menuitem" onClick={() => { setMenuLocal(null); setDeleteError(null); setToDelete({ kind: 'local', id: l.id, name: l.name }); }} className="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2"><Trash2 size={15} /> Borrar local</button>
                       </div>
                     )}
+                    </Presence>
                   </div>
                 )}
                 <div className="w-14 h-14 bg-gray-50 rounded-2xl overflow-hidden border border-gray-100 group-hover:border-indigo-200 transition-colors flex items-center justify-center mb-5">

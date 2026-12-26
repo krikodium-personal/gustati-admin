@@ -4,6 +4,7 @@ import { supabase } from '../supabase';
 import { Trash2, GripVertical, Upload, Plus, Eye, EyeOff, Loader2, Check, X, Link2, LayoutGrid, ShoppingCart, ImagePlus, Megaphone, MapPin } from 'lucide-react';
 import { getMenuScope, menuOwnerOr, contentOwnerOr, contentOwnerFields, menuScopeKey, appliesToLocal } from '../lib/menuScope';
 import LocalesScopeModal, { LocalOption } from '../components/LocalesScopeModal';
+import Presence from '../components/Presence';
 
 type Placement = 'home' | 'category';
 
@@ -423,6 +424,7 @@ const BannersPage: React.FC = () => {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
+      <Presence kind="modal">
       {scopeBanner && (
         <LocalesScopeModal
           title={scopeBanner.title || 'Banner'}
@@ -433,6 +435,7 @@ const BannersPage: React.FC = () => {
           onClose={() => setScopeBanner(null)}
         />
       )}
+      </Presence>
       {esCadena && (
         <div className="mb-6 p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-sm text-indigo-700 font-medium">
           Estos banners son del restaurante: se muestran en todos sus locales o solo en los que elijas.

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { supabase } from '../supabase';
+import Presence from './Presence';
 import './PlanPicker.css';
 
 export type PlanOption = { id: string; name: string; active: boolean };
@@ -44,7 +45,14 @@ const PlanPicker: React.FC<Props> = ({ chainId, chainName, planes: planesProp, p
     return () => { vivo = false; };
   }, [autonomo, chainId]);
 
-  const abrir = (v: boolean) => { setAbierto(v); onOpenChange?.(v); };
+  const reabierto = useRef(false);
+  const abrir = (v: boolean) => {
+    setAbierto(v);
+    reabierto.current = v;
+    if (v) onOpenChange?.(true);
+    // La tarjeta sigue por delante de las demás hasta que el menú termina de irse
+    else setTimeout(() => { if (!reabierto.current) onOpenChange?.(false); }, 200);
+  };
 
   useEffect(() => {
     if (!abierto) return;
@@ -88,6 +96,7 @@ const PlanPicker: React.FC<Props> = ({ chainId, chainName, planes: planesProp, p
         {!listo ? 'Plan…' : guardando ? 'Guardando…' : actual ? `Plan ${actual.name}` : 'Sin plan'}
         <ChevronDown size={14} aria-hidden="true" />
       </button>
+      <Presence kind="menu">
       {abierto && (
         <ul className="gd-plan-menu" role="menu" aria-label={`Planes para ${chainName}`}>
           {opciones.map(p => {
@@ -103,6 +112,7 @@ const PlanPicker: React.FC<Props> = ({ chainId, chainName, planes: planesProp, p
           })}
         </ul>
       )}
+      </Presence>
     </div>
   );
 };

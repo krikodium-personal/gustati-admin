@@ -7,11 +7,12 @@ import {
   Maximize2, Minimize2, Archive, CheckCircle, Copy, Trash2, Calendar, Users, Map as MapIcon
 } from 'lucide-react';
 import { REMOVAL_REASONS, guestMessage, waiterMessage, type RemovalReasonCode, type RemovalSelection } from '../lib/removalReasons';
-import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../supabase';
 import { FloorPlanLive } from '../components/FloorPlan';
 import { CURRENT_RESTAURANT } from '../types';
+import Presence from '../components/Presence';
+import Collapse from '../components/Collapse';
 
 type ArchivedPeriodMode = 'currentMonth' | 'month' | 'year';
 
@@ -139,11 +140,12 @@ const BatchCard: React.FC<{
                 <currentStatus.icon size={10} /> {currentStatus.label} <ChevronDown size={10} />
               </button>
             )}
+            <Presence kind="menu">
             {statusMenuPos && (
               <div
                 onClick={e => e.stopPropagation()}
                 style={{ position: 'fixed', top: statusMenuPos.top, right: statusMenuPos.right, zIndex: 200 }}
-                className="w-56 rounded-2xl border border-gray-200 bg-white p-1.5 shadow-2xl"
+                className="origin-top-right w-56 rounded-2xl border border-gray-200 bg-white p-1.5 shadow-2xl"
               >
                 <p className="px-3 pt-1.5 pb-1 text-[8px] font-black uppercase tracking-widest text-slate-400">Pasar el envío a</p>
                 {([
@@ -169,6 +171,7 @@ const BatchCard: React.FC<{
                 })}
               </div>
             )}
+            </Presence>
             <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${isExpanded ? 'bg-indigo-600 text-white shadow-md' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`}>
               {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </div>
@@ -176,7 +179,7 @@ const BatchCard: React.FC<{
       </div>
     </div>
 
-      <div className={`transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'} overflow-hidden`}>
+      <Collapse open={isExpanded}>
         <div className="px-5 pb-5 pt-3 space-y-2">
           {sortedItems.map((item: any) => {
             const menuItem = Array.isArray(item.menu_items) ? item.menu_items[0] : item.menu_items;
@@ -325,9 +328,10 @@ const BatchCard: React.FC<{
             </div>
           )}
         </div>
-      </div>
+      </Collapse>
 
       {/* Modal para quitar un producto: pide el motivo y avisa al comensal y al mesero */}
+      <Presence kind="modal">
       {confirmRemoveItemId && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -405,6 +409,7 @@ const BatchCard: React.FC<{
           </div>
         </div>
       )}
+      </Presence>
     </div>
   );
 };
@@ -427,7 +432,11 @@ const OrderGroupCard: React.FC<{
   // El detalle se abre en un modal solo cuando el usuario lo pide (un pedido nuevo no debe interrumpirlo)
   const [isCollapsed, setIsCollapsed] = useState(!autoOpen);
   // Abierto desde el plano: al cerrar el modal se avisa para volver al plano
-  useEffect(() => { if (autoOpen && isCollapsed) onModalClose?.(); }, [isCollapsed]);
+  useEffect(() => {
+    if (!autoOpen || !isCollapsed) return;
+    const t = setTimeout(() => onModalClose?.(), 200); // deja terminar la salida del modal
+    return () => clearTimeout(t);
+  }, [isCollapsed]);
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null);
   const [isClosingMesa, setIsClosingMesa] = useState(false);
   // Filtrar lotes: excluir CREADO = "por enviar a cocina" (seleccionados pero NO ordenados aún)
@@ -913,16 +922,14 @@ const OrderGroupCard: React.FC<{
     </div>
   );
 
-  if (isCollapsed) return autoOpen ? null : card;
-
   // Detalle en modal: fondo oscurecido y desenfocado; se cierra con Escape, con el botón o al hacer clic afuera
-  const host = document.querySelector('.gskin') ?? document.body;
   return (
     <>
-      {!autoOpen && <div className="h-[184px]" aria-hidden="true" />}
-      {createPortal(
+      {!autoOpen && (isCollapsed ? card : <div className="h-[184px]" aria-hidden="true" />)}
+      <Presence kind="modal" portal>
+        {!isCollapsed && (
         <div
-          className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto p-4 md:p-10 bg-black/60 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto p-4 md:p-10 bg-black/60 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-label={`Detalle de la mesa ${order.tables?.table_number ?? ''}`}
@@ -931,9 +938,9 @@ const OrderGroupCard: React.FC<{
           <div className="w-full max-w-3xl my-auto" onClick={e => e.stopPropagation()}>
             {card}
           </div>
-        </div>,
-        host
-      )}
+        </div>
+        )}
+      </Presence>
     </>
   );
 };
@@ -2397,8 +2404,9 @@ const OrdersPage: React.FC = () => {
                 </span>
               </button>
 
+              <Presence kind="menu">
               {archivedPeriodMenuOpen && (
-                <div className="absolute right-0 mt-3 w-full md:w-[360px] bg-white border border-gray-100 rounded-3xl shadow-xl z-20 p-3 space-y-2">
+                <div className="origin-top-right absolute right-0 mt-3 w-full md:w-[360px] bg-white border border-gray-100 rounded-3xl shadow-xl z-20 p-3 space-y-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -2498,6 +2506,7 @@ const OrdersPage: React.FC = () => {
                   </div>
                 </div>
               )}
+              </Presence>
             </div>
           )}
           {/* Toggle Switch */}
@@ -2563,16 +2572,17 @@ const OrdersPage: React.FC = () => {
           onOpenTable={tableId => { const o = orders.find(x => x.table_id === tableId); if (o) setPlanOrderId(o.id); else setPlanMesaSinEnvios(tableId); }}
         />
       )}
-      {vistaPlano && planMesaSinEnvios && createPortal(
+      <Presence kind="modal" portal>
+      {vistaPlano && planMesaSinEnvios && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md" role="dialog" aria-modal="true" onClick={() => setPlanMesaSinEnvios(null)}>
           <div className="bg-white rounded-[2.5rem] p-8 max-w-sm w-full space-y-4 text-center" onClick={e => e.stopPropagation()}>
             <h3 className="text-xl font-medium text-slate-900">Mesa con la cuenta abierta</h3>
             <p className="text-sm text-slate-500">Todavía no envió ningún pedido a cocina, así que no hay envíos que mostrar. Aparecerán aquí apenas lleguen.</p>
             <button onClick={() => setPlanMesaSinEnvios(null)} className="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium">Entendido</button>
           </div>
-        </div>,
-        document.querySelector('.gskin') ?? document.body
+        </div>
       )}
+      </Presence>
       {vistaPlano && planOrderId && (() => {
         const order = orders.find(x => x.id === planOrderId);
         return order ? (

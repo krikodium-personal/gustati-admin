@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pencil, Check, X, RotateCw, Trash2, Loader2, Square, Circle, Plus, Minus, RectangleHorizontal } from 'lucide-react';
 import { supabase } from '../supabase';
 import { Table } from '../types';
+import Presence from './Presence';
 
 // Plano del salón: todo se guarda en branch_floor_plans.layout (jsonb), en unidades del lienzo.
 const W = 1000;
@@ -436,6 +437,7 @@ const FloorPlan: React.FC<Props> = ({ restaurantId, tables, waiterName, restaura
         <p className="text-sm text-gray-500">{unplaced.length} {unplaced.length === 1 ? 'mesa aún no está' : 'mesas aún no están'} en el plano: {unplaced.map(t => t.table_number).join(', ')}. Usa «Editar plano» para ubicarlas.</p>
       )}
 
+      <Presence kind="modal">
       {detailTable && (() => {
         const t = tables.find(x => x.id === detailTable);
         const money = (n: any) => '$' + Number(n || 0).toLocaleString('es-CL');
@@ -483,7 +485,9 @@ const FloorPlan: React.FC<Props> = ({ restaurantId, tables, waiterName, restaura
           </div>
         );
       })()}
+      </Presence>
 
+      <Presence kind="modal">
       {confirmDel && (
         <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setConfirmDel(null)}>
           <div className="bg-white rounded-3xl p-8 max-w-sm w-full space-y-5" onClick={e => e.stopPropagation()}>
@@ -496,6 +500,7 @@ const FloorPlan: React.FC<Props> = ({ restaurantId, tables, waiterName, restaura
           </div>
         </div>
       )}
+      </Presence>
     </div>
   );
 };

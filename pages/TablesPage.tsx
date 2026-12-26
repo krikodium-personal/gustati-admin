@@ -10,6 +10,7 @@ import { supabase, isSupabaseConfigured } from '../supabase';
 import { CURRENT_RESTAURANT, Table } from '../types';
 import * as htmlToImage from 'html-to-image';
 import { QRCodeSVG } from 'qrcode.react';
+import Presence from '../components/Presence';
 
 interface Waiter {
   id: string;
@@ -305,6 +306,7 @@ const TablesPage: React.FC = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-20">
       {/* Modal de QR */}
+      <Presence kind="modal">
       {selectedTableForQR && (
         <div 
           className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-4"
@@ -315,7 +317,7 @@ const TablesPage: React.FC = () => {
             }
           }}
         >
-          <div className="max-w-sm w-full animate-in zoom-in-95 duration-300">
+          <div className="max-w-sm w-full">
              <div ref={qrCardRef} className="bg-white p-10 rounded-[3rem] text-center shadow-2xl">
                 <div className="mb-6 flex justify-center">
                    <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-xl shadow-indigo-200">G</div>
@@ -375,6 +377,7 @@ const TablesPage: React.FC = () => {
           </div>
         </div>
       )}
+      </Presence>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>

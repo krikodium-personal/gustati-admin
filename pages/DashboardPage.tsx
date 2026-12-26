@@ -4,6 +4,7 @@ import { supabase } from '../supabase';
 import { Calendar, ChevronDown } from 'lucide-react';
 import './dashboard.css';
 import { CURRENT_RESTAURANT } from '../types';
+import Presence from '../components/Presence';
 
 type PeriodMode = 'currentMonth' | 'month' | 'year';
 
@@ -652,6 +653,7 @@ const DashboardPage: React.FC = () => {
             <ChevronDown size={16} aria-hidden="true" className="gd-chev" />
           </button>
 
+          <Presence kind="menu">
           {periodMenuOpen && (
             <div className="gd-menu">
               <button
@@ -738,6 +740,7 @@ const DashboardPage: React.FC = () => {
               </div>
             </div>
           )}
+          </Presence>
         </div>
       </header>
 

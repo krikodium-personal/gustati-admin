@@ -6,6 +6,7 @@ import {
   ArrowLeft, Users, Loader2, ShieldCheck, User, AlertCircle, Plus, Edit3, X
 } from 'lucide-react';
 import { Restaurant } from '../types';
+import Presence from '../components/Presence';
 
 interface RestaurantUser {
   id: string;
@@ -290,6 +291,7 @@ const RestaurantUsersPage: React.FC = () => {
       )}
 
       {/* Modal crear */}
+      <Presence kind="modal">
       {showCreateModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-md bg-white rounded-[2.5rem] p-8 shadow-2xl">
@@ -321,8 +323,10 @@ const RestaurantUsersPage: React.FC = () => {
           </div>
         </div>
       )}
+      </Presence>
 
       {/* Modal editar */}
+      <Presence kind="modal">
       {editingUser && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-md bg-white rounded-[2.5rem] p-8 shadow-2xl">
@@ -368,6 +372,7 @@ const RestaurantUsersPage: React.FC = () => {
           </div>
         </div>
       )}
+      </Presence>
 
       <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-6 flex items-start gap-4">
         <ShieldCheck size={24} className="text-indigo-600 shrink-0 mt-0.5" />

@@ -66,7 +66,7 @@
 .gd-btn .gd-chev { transition: transform var(--gd-base) var(--gd-ease); }
 .gd-btn[aria-expanded="true"] .gd-chev { transform: rotate(180deg); }
 .gd-menu {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: min(360px, calc(100vw - 32px));
+  transform-origin: top right; position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: min(360px, calc(100vw - 32px));
   display: flex; flex-direction: column; gap: 12px; padding: 16px;
   background: var(--gd-surface); border: 1px solid var(--gd-border); border-radius: var(--gd-r-lg); box-shadow: var(--gd-shadow);
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Users, Loader2, Plus, Edit3, Trash2, X, Eye, Store, ShieldCheck } from 'lucide-react';
 import { supabase } from '../supabase';
+import Presence from '../components/Presence';
 
 // Usuarios de un restaurante (cadena). El super admin crea cualquier rol; el administrador del restaurante
 // crea administradores de local y perfiles de solo lectura dentro de su propio restaurante.
@@ -197,6 +198,7 @@ const ChainUsersPage: React.FC<{ isSuper?: boolean }> = ({ isSuper = false }) =>
         <p><strong>Solo lectura:</strong> ve la información del restaurante y de sus locales, pero no puede crear, editar ni borrar. Si no eliges locales, ve todos.</p>
       </div>
 
+      <Presence kind="modal">
       {editing && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-md bg-white rounded-[2.5rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -250,7 +252,9 @@ const ChainUsersPage: React.FC<{ isSuper?: boolean }> = ({ isSuper = false }) =>
           </div>
         </div>
       )}
+      </Presence>
 
+      <Presence kind="modal">
       {toDelete && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm bg-white rounded-[2rem] p-8 shadow-2xl space-y-4">
@@ -266,6 +270,7 @@ const ChainUsersPage: React.FC<{ isSuper?: boolean }> = ({ isSuper = false }) =>
           </div>
         </div>
       )}
+      </Presence>
     </div>
   );
 };

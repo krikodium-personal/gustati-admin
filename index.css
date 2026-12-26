@@ -251,7 +251,35 @@
 .slide-in-from-right-4 { --entrada-x: 1rem; }
 .slide-in-from-right-8 { --entrada-x: 2rem; }
 
+/* Ventanas y menús con entrada y salida (components/Presence.tsx). El envoltorio no ocupa lugar: se anima lo de adentro.
+   Abierto usa scale: none (no 1) para no alterar la posición de los menús fijos que haya dentro. */
+@layer base { .t-presence-menu > * { transform-origin: top center; } }
+.t-presence { display: contents; }
+.t-presence > * { opacity: 0; transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), scale 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.t-presence[data-state="open"] > * { opacity: 1; transition-duration: 250ms; }
+.t-presence-menu > * { scale: 0.97; }
+.t-presence-menu[data-state="open"] > * { scale: none; }
+.t-presence-modal > * > * { scale: 0.96; transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.t-presence-modal[data-state="open"] > * > * { scale: none; transition-duration: 250ms; }
+
+/* Secciones plegables (components/Collapse.tsx): alto real, sin tope que recorte */
+.t-acc-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.t-acc-panel[data-state="open"] { grid-template-rows: 1fr; }
+.t-acc-panel-inner { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.t-acc-panel[data-state="open"] > .t-acc-panel-inner { opacity: 1; }
+
+/* Aviso de pago: sale hacia el costado y los de abajo suben a ocupar su lugar */
+.t-toast-slot { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.t-toast-slot[data-state="closed"] { grid-template-rows: 0fr; }
+.t-toast-card { transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1), translate 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.t-toast-slot[data-state="closed"] .t-toast-card { opacity: 0; translate: 2rem 0; }
+
+/* Pestaña activa (components/SlidingPill.tsx) e interruptor */
+.t-tabs-pill { position: absolute; top: 0; left: 0; pointer-events: none; transition: translate 250ms cubic-bezier(0.22, 1, 0.36, 1), width 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.t-toggle-thumb { transition: translate 350ms cubic-bezier(0.34, 1.35, 0.64, 1); }
+
 /* Fuera de .gskin también: hay modales que se montan directo en <body> */
 @media (prefers-reduced-motion: reduce) {
   .animate-in, .animate-shake { animation: none; }
+  .t-presence > *, .t-presence > * > *, .t-acc-panel, .t-acc-panel-inner, .t-toast-slot, .t-toast-card, .t-tabs-pill, .t-toggle-thumb { transition: none !important; }
 }

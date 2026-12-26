@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
+import Presence from './Presence';
 import '../pages/dashboard.css';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -85,6 +86,7 @@ const SearchSelect: React.FC<Props> = ({ label, value, options, onChange, placeh
         <span aria-hidden="true" style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--gd-muted)', display: 'flex' }}>
           {loading ? <Loader2 size={16} className="animate-spin" /> : <ChevronDown size={16} />}
         </span>
+        <Presence kind="menu">
         {open && (
           <ul ref={listRef} id={listId} role="listbox" aria-label={label}
             style={{ position: 'absolute', zIndex: 40, ...(menuMinWidth ? { right: 0, minWidth: menuMinWidth } : { left: 0, right: 0 }), top: 'calc(100% + 4px)', margin: 0, padding: 4, listStyle: 'none', maxHeight: 264, overflowY: 'auto', background: 'var(--gd-surface)', border: '1px solid var(--gd-line)', borderRadius: 8, boxShadow: 'var(--gd-shadow)' }}>
@@ -100,6 +102,7 @@ const SearchSelect: React.FC<Props> = ({ label, value, options, onChange, placeh
             {filtradas.length > MAX_VISIBLE && <li role="presentation" className="gd-muted" style={{ padding: '8px 12px', fontSize: 13 }}>Hay más resultados: sigue escribiendo para acotar.</li>}
           </ul>
         )}
+        </Presence>
       </div>
     </label>
   );

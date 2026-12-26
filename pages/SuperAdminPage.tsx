@@ -9,6 +9,7 @@ import PlatformFeePanel from '../components/PlatformFeePanel';
 import PlatformAccountPanel from '../components/PlatformAccountPanel';
 import PlanPicker from '../components/PlanPicker';
 import { resolveFeeTier, formatArs, formatFeePercent, PlatformFeeTier } from '../lib/platformFee';
+import Presence from '../components/Presence';
 import './dashboard.css';
 
 const SuperAdminPage: React.FC<{ view?: 'resultados' | 'restaurantes' | 'configuracion' }> = ({ view = 'resultados' }) => {
@@ -139,11 +140,9 @@ const SuperAdminPage: React.FC<{ view?: 'resultados' | 'restaurantes' | 'configu
 
   return (
     <div className="gdash">
-      <NewRestaurantModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        onSuccess={fetchRestaurants}
-      />
+      <Presence kind="modal">
+        {showModal && <NewRestaurantModal isOpen onClose={() => setShowModal(false)} onSuccess={fetchRestaurants} />}
+      </Presence>
 
       <header className="gd-head">
         <div>
@@ -303,7 +302,7 @@ const SuperAdminPage: React.FC<{ view?: 'resultados' | 'restaurantes' | 'configu
                     chainName={rest.name}
                     planes={planes}
                     planId={planDe[rest.id] ?? null}
-                    onOpenChange={v => setMenuPlan(v ? rest.id : null)}
+                    onOpenChange={v => setMenuPlan(prev => (v ? rest.id : prev === rest.id ? null : prev))}
                     onChanged={id => setPlanDe(m => ({ ...m, [rest.id]: id }))}
                     onError={setError}
                   />

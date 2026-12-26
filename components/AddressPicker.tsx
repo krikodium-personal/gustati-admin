@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MapPin, Loader2 } from 'lucide-react';
+import Presence from './Presence';
 
 // Dirección con sugerencias de Google y vista previa en el mapa. Si no hay clave o Google no responde,
 // queda un campo de texto común (la dirección se puede escribir igual).
@@ -139,6 +140,7 @@ const AddressPicker: React.FC<Props> = ({ value, onChange, inputClassName, bias,
           onFocus={() => sugerencias.length && setAbierto(true)} onBlur={() => window.setTimeout(() => setAbierto(false), 150)}
         />
         {buscando && <Loader2 size={16} className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-gray-400" />}
+        <Presence kind="menu">
         {abierto && sugerencias.length > 0 && (
           <ul className="absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden">
             {sugerencias.map((s, i) => (
@@ -150,6 +152,7 @@ const AddressPicker: React.FC<Props> = ({ value, onChange, inputClassName, bias,
             ))}
           </ul>
         )}
+        </Presence>
       </div>
       {value.lat != null && value.lng != null && lib && !fallo && (
         <div>

@@ -9,6 +9,7 @@ import {
 import { Restaurant, setGlobalRestaurant, PaymentConfig } from '../types';
 import { supabase, isSupabaseConfigured } from '../supabase';
 import PlatformFeePanel from '../components/PlatformFeePanel';
+import SlidingPill from '../components/SlidingPill';
 
 interface SettingsPageProps {
   restaurant: Restaurant | null;
@@ -402,16 +403,19 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
           </p>
         </div>
         
-        <div className="flex bg-white p-1 rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="relative flex bg-white p-1 rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+           <SlidingPill active={activeTab} className="bg-indigo-600 rounded-xl shadow-lg" />
            <button 
             onClick={() => { setActiveTab('restaurant'); updateURL({ tab: 'restaurant' }); }}
-            className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'restaurant' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
+            data-active={activeTab === 'restaurant'}
+            className={`relative z-10 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors duration-[250ms] flex items-center gap-2 whitespace-nowrap ${activeTab === 'restaurant' ? 'text-white' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
            >
             <Store size={14} /> Información Local
            </button>
            <button 
             onClick={() => { setActiveTab('payments'); updateURL({ tab: 'payments' }); }}
-            className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'payments' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
+            data-active={activeTab === 'payments'}
+            className={`relative z-10 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors duration-[250ms] flex items-center gap-2 whitespace-nowrap ${activeTab === 'payments' ? 'text-white' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
            >
             <CreditCard size={14} /> Medios de Pago
            </button>

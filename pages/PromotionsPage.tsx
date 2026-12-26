@@ -4,6 +4,7 @@ import { getMenuScope, menuOwnerOr, contentOwnerOr, contentOwnerFields, appliesT
 import LocalesScopeModal, { LocalOption } from '../components/LocalesScopeModal';
 import PlanFeatureNotice from '../components/PlanFeatureNotice';
 import { Trash2, Plus, Eye, EyeOff, Loader2, X, Pencil, Search, Percent, AlertTriangle, CalendarDays, Clock, Receipt, MapPin } from 'lucide-react';
+import Presence from '../components/Presence';
 
 type PromoType = 'nxm' | 'percent' | 'fixed_price' | 'amount_off' | 'second_unit' | 'bill_tiers';
 
@@ -783,6 +784,7 @@ const PromotionsPage: React.FC = () => {
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <PlanFeatureNotice chainId={scope?.chainId} feature="promotions" />
+      <Presence kind="modal">
       {showScope && (
         <LocalesScopeModal
           title="Promoción del restaurante"
@@ -792,6 +794,7 @@ const PromotionsPage: React.FC = () => {
           onClose={() => setShowScope(false)}
         />
       )}
+      </Presence>
       {esCadena && (
         <div className="mb-6 p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-sm text-indigo-700 font-medium">
           Estas promociones son del restaurante: valen en todos sus locales o solo en los que elijas.
@@ -893,7 +896,7 @@ const PromotionsPage: React.FC = () => {
         </div>
       )}
 
-      {form && renderForm(form)}
+      <Presence kind="modal">{form && renderForm(form)}</Presence>
     </div>
   );
 };

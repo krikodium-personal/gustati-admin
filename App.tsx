@@ -36,12 +36,15 @@ import logoOscuro from './assets/gustati-wordmark-slogan-oscuro.svg';
 import logoIso from './assets/gustati-isologo-naranja.svg';
 import logoHorizClaro from './assets/gustati-horizontal-compacto-sin-slogan-claro.svg';
 import logoHorizOscuro from './assets/gustati-horizontal-compacto-sin-slogan-oscuro.svg';
+import Presence from './components/Presence';
 import './skin.css';
 
 interface PaymentToast {
   id: string;
   amount: number;
   dinerName?: string;
+  /** Ya se está yendo: se anima la salida antes de quitarlo de la lista. */
+  saliendo?: boolean;
 }
 
 // Contexto para compartir el estado de nuevos batches
@@ -227,7 +230,7 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
           };
 
           setToasts(prev => [...prev, newToast]);
-          setTimeout(() => setToasts(prev => prev.filter(t => t.id !== toastId)), 8000);
+          setTimeout(() => removeToast(toastId), 8000);
         })
         .on('postgres_changes', {
           event: 'UPDATE',
@@ -542,7 +545,8 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
     );
 
   const removeToast = (id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+    setToasts(prev => prev.map(t => (t.id === id ? { ...t, saliendo: true } : t)));
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 300);
   };
 
   const clearNewBatches = () => {
@@ -579,11 +583,13 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
 
   return (
     <div className={`gskin flex flex-col h-[100dvh] overflow-hidden bg-gray-50 relative ${oscuro ? 'tema-oscuro' : ''}`}>
-      <div className="fixed top-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none">
+      <div className="fixed top-6 right-6 z-[100] flex flex-col pointer-events-none">
         {toasts.map(toast => (
-          <div 
-            key={toast.id}
-            className="pointer-events-auto bg-white border-2 border-emerald-100 shadow-2xl rounded-[1.8rem] p-5 flex items-center gap-4 min-w-[340px] animate-in slide-in-from-right-8 duration-500"
+          <div key={toast.id} className="t-toast-slot" data-state={toast.saliendo ? 'closed' : 'open'} inert={toast.saliendo}>
+          <div className="min-h-0">
+          <div
+            role="status"
+            className="t-toast-card mb-3 pointer-events-auto bg-white border-2 border-emerald-100 shadow-2xl rounded-[1.8rem] p-5 flex items-center gap-4 min-w-[340px] animate-in slide-in-from-right-8 duration-500"
           >
             <div className="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-100 shrink-0">
               <DollarSign size={28} />
@@ -600,6 +606,8 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
             >
               <X size={18} />
             </button>
+          </div>
+          </div>
           </div>
         ))}
       </div>
@@ -809,8 +817,9 @@ const ChainSwitcher: React.FC<{ current: { id: string; name: string; logo_url?: 
       >
         <span className="truncate max-w-[160px]">{current.name}</span><ChevronDown size={14} />
       </button>
+      <Presence kind="menu">
       {open && (
-        <div className="absolute left-0 mt-2 w-72 bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className="origin-top-left absolute left-0 mt-2 w-72 bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden">
           <div className="p-2 border-b border-gray-100">
             <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar restaurante" className="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-100 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
@@ -834,6 +843,7 @@ const ChainSwitcher: React.FC<{ current: { id: string; name: string; logo_url?: 
           </ul>
         </div>
       )}
+      </Presence>
     </div>
   );
 };
@@ -865,8 +875,9 @@ const BranchSwitcher: React.FC<{ chainId: string; current: { id: string; name: s
       >
         <Store size={13} /><span className="truncate max-w-[160px]">{current.name}</span><ChevronDown size={14} />
       </button>
+      <Presence kind="menu">
       {open && (
-        <div className="absolute left-0 mt-2 w-72 bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className="origin-top-left absolute left-0 mt-2 w-72 bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden">
           <div className="p-2 border-b border-gray-100">
             <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar local" className="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-100 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
@@ -890,6 +901,7 @@ const BranchSwitcher: React.FC<{ chainId: string; current: { id: string; name: s
           </ul>
         </div>
       )}
+      </Presence>
     </div>
   );
 };

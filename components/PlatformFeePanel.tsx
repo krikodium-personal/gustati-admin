@@ -53,8 +53,9 @@ export const PlatformFeePanel: React.FC<Props> = ({
   const resolved = resolveFeeTier(activeTier, txCount, salesAmount);
   const estimatedFee = salesAmount * ((resolved?.fee_bps || 0) / 10000);
 
-  const load = async () => {
-    setLoading(true);
+  /** enSilencio: recarga sin quitar el panel de la pantalla, para que el interruptor se deslice al apagarse. */
+  const load = async (enSilencio = false) => {
+    if (!enSilencio) setLoading(true);
     setBorrador(false);
     setMessage(null);
     try {
@@ -204,7 +205,7 @@ export const PlatformFeePanel: React.FC<Props> = ({
         .eq('chain_id', chainId);
       if (error) throw error;
       setMessage({ type: 'success', text: 'Este restaurante vuelve a usar los tramos globales.' });
-      await load();
+      await load(true);
     } catch (err: any) {
       setMessage({ type: 'error', text: err?.message || 'No se pudo volver a globales.' });
     } finally {
@@ -250,7 +251,7 @@ export const PlatformFeePanel: React.FC<Props> = ({
   const soloGlobal = !!chainId && source === 'global';
   const alternarPropias = () => {
     if (source === 'global') copyGlobalToChain();
-    else if (borrador) load();
+    else if (borrador) load(true);
     else setConfirmGlobal(true);
   };
 
@@ -279,9 +280,9 @@ export const PlatformFeePanel: React.FC<Props> = ({
               aria-label="Comisiones propias para este restaurante"
               onClick={alternarPropias}
               disabled={saving}
-              style={{ width: 44, height: 24, borderRadius: 999, border: 0, padding: 2, cursor: 'pointer', background: soloGlobal ? 'var(--gd-border, #d9cfc2)' : '#c2561a', transition: 'background .2s', display: 'flex', alignItems: 'center', justifyContent: soloGlobal ? 'flex-start' : 'flex-end' }}
+              style={{ width: 44, height: 24, borderRadius: 999, border: 0, padding: 2, cursor: 'pointer', background: soloGlobal ? 'var(--gd-border, #d9cfc2)' : '#c2561a', transition: 'background .2s', display: 'flex', alignItems: 'center' }}
             >
-              <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.25)' }} />
+              <span className="t-toggle-thumb" style={{ translate: soloGlobal ? '0 0' : '20px 0', width: 20, height: 20, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.25)' }} />
             </button>
             <span style={{ fontWeight: 500 }}>Comisiones propias para este restaurante</span>
           </div>

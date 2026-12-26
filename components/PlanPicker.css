@@ -11,7 +11,7 @@
 .gd-plan-chip.is-none { color: var(--gd-muted, #7a6a5f); background: var(--gd-border, #f0e8dc); }
 .gd-plan-chip:disabled { cursor: progress; opacity: .7; }
 .gd-plan-menu {
-  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 200px; margin: 0; padding: 4px; list-style: none;
+  transform-origin: top left; position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 200px; margin: 0; padding: 4px; list-style: none;
   background: var(--gd-surface, #ffffff); border: 1px solid var(--gd-line, #e2d6c4); border-radius: 8px;
   box-shadow: var(--gd-shadow, rgba(59, 40, 32, 0.12) 0px 2px 8px 0px);
 }

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CURRENT_RESTAURANT, MenuItem, MenuSectionHeader } from '../types';
 import { getMenuScope, menuOwnerOr, menuOwnerFields, menuScopeKey, menuPath } from '../lib/menuScope';
 import { supabase } from '../supabase';
+import Presence from '../components/Presence';
 
 const MenuListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -502,9 +503,10 @@ const MenuListPage: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700">
+      <Presence kind="modal">
       {itemToDelete && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2.5rem] p-8 max-w-md w-full shadow-2xl animate-in zoom-in-95">
+          <div className="bg-white rounded-[2.5rem] p-8 max-w-md w-full shadow-2xl">
             <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mb-6">
               <AlertTriangle size={32} />
             </div>
@@ -519,10 +521,12 @@ const MenuListPage: React.FC = () => {
           </div>
         </div>
       )}
+      </Presence>
 
+      <Presence kind="modal">
       {itemToSettings && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2.5rem] p-8 max-w-md w-full shadow-2xl animate-in zoom-in-95">
+          <div className="bg-white rounded-[2.5rem] p-8 max-w-md w-full shadow-2xl">
             <div className="flex items-start justify-between mb-6">
               <div>
                 <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest">Ajustes de este local</p>
@@ -563,6 +567,7 @@ const MenuListPage: React.FC = () => {
           </div>
         </div>
       )}
+      </Presence>
 
       {ajustesLocal && (
         <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-sm text-indigo-700 font-medium">
@@ -575,9 +580,10 @@ const MenuListPage: React.FC = () => {
         </div>
       )}
 
+      <Presence kind="modal">
       {itemToEditTags && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2.5rem] p-8 max-w-2xl w-full shadow-2xl animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-[2.5rem] p-8 max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center">
@@ -696,6 +702,7 @@ const MenuListPage: React.FC = () => {
           </div>
         </div>
       )}
+      </Presence>
 
       {selectedIds.size > 0 && (
         <div className="sticky top-4 z-40 bg-indigo-600 text-white rounded-2xl p-4 shadow-xl flex flex-wrap items-center gap-4 animate-in slide-in-from-bottom-2">
