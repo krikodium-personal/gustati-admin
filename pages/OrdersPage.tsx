@@ -4,7 +4,7 @@ import {
   ShoppingBag, Clock, CheckCircle2, Utensils, Hash, 
   MessageSquare, Play, Check, CircleDollarSign, 
   Timer, AlertCircle, Loader2, ChevronDown, ChevronUp, BellRing, X,
-  Maximize2, Minimize2, Archive, CheckCircle, Copy, Trash2, Calendar, Users, Map as MapIcon
+  Maximize2, Minimize2, Archive, CheckCircle, Copy, Trash2, Calendar, Users, Map as MapIcon, Tag
 } from 'lucide-react';
 import { REMOVAL_REASONS, guestMessage, waiterMessage, type RemovalReasonCode, type RemovalSelection } from '../lib/removalReasons';
 import { useSearchParams } from 'react-router-dom';
@@ -13,6 +13,7 @@ import { FloorPlanLive } from '../components/FloorPlan';
 import { CURRENT_RESTAURANT } from '../types';
 import Presence from '../components/Presence';
 import Collapse from '../components/Collapse';
+import { getLinePrices, promoLabel } from '../lib/promoPrice';
 
 type ArchivedPeriodMode = 'currentMonth' | 'month' | 'year';
 
@@ -184,8 +185,7 @@ const BatchCard: React.FC<{
           {sortedItems.map((item: any) => {
             const menuItem = Array.isArray(item.menu_items) ? item.menu_items[0] : item.menu_items;
             const itemName = menuItem?.name || 'Cargando...';
-            const unitPrice = item.unit_price || 0;
-            const subtotal = unitPrice * (item.quantity || 1);
+            const { unitPrice, total: subtotal, listTotal } = getLinePrices(item);
 
             let extrasArr: string[] = [];
             if (item.extras && Array.isArray(item.extras)) extrasArr = item.extras;
@@ -236,7 +236,7 @@ const BatchCard: React.FC<{
                         ))}
                       </div>
                     )}
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                       <span className="text-[10px] font-bold text-slate-500">
                         ${Number(unitPrice).toLocaleString('es-CL')} c/u
                       </span>
@@ -246,11 +246,15 @@ const BatchCard: React.FC<{
                           <span className="text-[10px] font-bold text-slate-500">
                             {item.quantity}
                           </span>
-                          <span className="text-[9px] text-slate-300">=</span>
-                          <span className="text-[10px] font-black text-indigo-600">
-                            ${Number(subtotal).toLocaleString('es-CL')}
-                          </span>
                         </>
+                      )}
+                      {listTotal != null && item._promo && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full bg-[#f43f5e] px-2 py-0.5 text-white shadow-sm whitespace-nowrap shrink-0"
+                          style={{ fontSize: 10, lineHeight: '15px', fontWeight: 700 }}
+                        >
+                          <Tag size={12} aria-hidden="true" /> {promoLabel(item._promo)}
+                        </span>
                       )}
                     </div>
                     {item.notes && (
@@ -290,20 +294,14 @@ const BatchCard: React.FC<{
                     </button>
                   )}
                   <div className={`text-right ${isCancelled ? 'line-through decoration-red-500 opacity-60' : ''}`}>
-                    {item.quantity === 1 ? (
-                      <span className="text-sm font-black text-indigo-600">
-                        ${Number(unitPrice).toLocaleString('es-CL')}
+                    {listTotal != null && (
+                      <span className="text-xs font-bold text-slate-400 line-through">
+                        ${Number(listTotal).toLocaleString('es-CL')}
                       </span>
-                    ) : (
-                      <div className="text-right">
-                        <span className="text-xs font-bold text-slate-400 line-through">
-                          ${Number(unitPrice).toLocaleString('es-CL')}
-                        </span>
-                        <div className="text-sm font-black text-indigo-600">
-                          ${Number(subtotal).toLocaleString('es-CL')}
-                        </div>
-                      </div>
                     )}
+                    <div className="text-sm font-black text-indigo-600">
+                      ${Number(subtotal).toLocaleString('es-CL')}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1340,6 +1338,16 @@ const OrdersPage: React.FC = () => {
                 };
               });
             }
+          }
+          // Promos aplicadas a los productos, para la etiqueta («2x1»)
+          const promoIds = [...new Set(itemsData.map(item => item.promotion_id).filter(Boolean))];
+          if (promoIds.length > 0) {
+            const { data: promos, error: promosError } = await supabase
+              .from('promotions')
+              .select('id, type, buy_qty, pay_qty, percent, amount')
+              .in('id', promoIds);
+            if (promosError) console.error('Error al cargar promociones:', promosError);
+            else itemsData = itemsData.map(item => ({ ...item, _promo: promos?.find((p: any) => p.id === item.promotion_id) ?? null }));
           }
           // Resolver variant_selections a nombres y tipo (replace=size, add=addons)
           const optionIds = [...new Set(
