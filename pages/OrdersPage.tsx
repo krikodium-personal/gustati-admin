@@ -34,12 +34,12 @@ const MONTH_NAMES = [
 
 const BatchCard: React.FC<{ 
   batch: any, 
-  batchIndex: number,
+  batchNumber: number,
   onUpdateBatchStatus: (batchId: string, newStatus: string) => void,
   onRemoveOrderItem?: (orderItemId: string, reason: RemovalSelection) => Promise<void>,
   isArchived?: boolean,
   orderGuests?: any[]
-}> = ({ batch, batchIndex, onUpdateBatchStatus, onRemoveOrderItem, isArchived = false, orderGuests = [] }) => {
+}> = ({ batch, batchNumber, onUpdateBatchStatus, onRemoveOrderItem, isArchived = false, orderGuests = [] }) => {
   const [isExpanded, setIsExpanded] = useState(batch.status !== 'SERVIDO');
   const [confirmRemoveItemId, setConfirmRemoveItemId] = useState<string | null>(null);
   const [removalCode, setRemovalCode] = useState<RemovalReasonCode | null>(null);
@@ -99,12 +99,12 @@ const BatchCard: React.FC<{
           <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-[10px] transition-all duration-500 transform ${
             batch.status === 'SERVIDO' ? 'bg-emerald-500 text-white scale-90 rotate-[360deg]' : 'bg-slate-800 text-white shadow-md'
           }`}>
-            {batch.status === 'SERVIDO' ? <CheckCircle2 size={16} /> : `#${batchIndex + 1}`}
+            {batch.status === 'SERVIDO' ? <CheckCircle2 size={16} /> : `#${batchNumber}`}
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">
-                {batch.status === 'SERVIDO' ? `ENVÍO # ${batchIndex + 1} SERVIDO` : `ENVÍO # ${batchIndex + 1}`}
+                {batch.status === 'SERVIDO' ? `ENVÍO # ${batchNumber} SERVIDO` : `ENVÍO # ${batchNumber}`}
               </h4>
               {batch.status !== 'SERVIDO' && (
                 <span className={`px-2 py-0.5 rounded-lg text-[8px] font-black uppercase border transition-colors ${currentStatus.color}`}>
@@ -441,7 +441,7 @@ const OrderGroupCard: React.FC<{
   // Solo incluir lo que el comensal ya envió a cocina (ENVIADO, PREPARANDO, LISTO, SERVIDO)
   const batches = (order.order_batches || []).filter((batch: any) => batch.status !== 'CREADO');
   // Orden por flujo de estado (Comenzar Preparación → Marcar Listo → Marcar Servido → Servido);
-  // el número de envío sigue siendo el cronológico
+  // el número de envío es el guardado en la base (batch_number), el mismo que ve el comensal
   const BATCH_STATUS_RANK: Record<string, number> = { ENVIADO: 0, PREPARANDO: 1, LISTO: 2, SERVIDO: 3 };
   const displayBatches = batches
     .map((batch: any, idx: number) => ({ batch, idx }))
@@ -683,7 +683,7 @@ const OrderGroupCard: React.FC<{
               <BatchCard 
                 key={batch.id} 
                 batch={batch} 
-                batchIndex={idx} 
+                batchNumber={Number(batch.batch_number) || idx + 1}
                 onUpdateBatchStatus={onUpdateBatchStatus}
                 onRemoveOrderItem={onRemoveOrderItem}
                 isArchived={propIsClosed}

@@ -459,7 +459,7 @@ const FloorPlan: React.FC<Props> = ({ restaurantId, tables, waiterName, restaura
                     {[...(o.order_batches || [])].filter((b: any) => b.status !== 'CREADO').sort((a: any, b: any) => a.batch_number - b.batch_number).map((b: any, bi: number) => (
                       <div key={b.id} className="border border-gray-100 rounded-2xl overflow-hidden">
                         <div className="flex items-center justify-between px-4 py-2 bg-gray-50 text-sm">
-                          <span className="font-medium text-gray-900">Envío #{bi + 1} · {new Date(b.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span className="font-medium text-gray-900">Envío #{b.batch_number || bi + 1} · {new Date(b.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           <span className="text-gray-500">{b.status === 'SERVIDO' ? 'Entregado' : b.status}</span>
                         </div>
                         <ul className="divide-y divide-gray-100">
