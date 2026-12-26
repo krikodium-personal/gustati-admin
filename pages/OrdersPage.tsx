@@ -440,14 +440,10 @@ const OrderGroupCard: React.FC<{
   // Filtrar lotes: excluir CREADO = "por enviar a cocina" (seleccionados pero NO ordenados aún)
   // Solo incluir lo que el comensal ya envió a cocina (ENVIADO, PREPARANDO, LISTO, SERVIDO)
   const batches = (order.order_batches || []).filter((batch: any) => batch.status !== 'CREADO');
-  // Orden por flujo de estado (Comenzar Preparación → Marcar Listo → Marcar Servido → Servido);
-  // el número de envío es el guardado en la base (batch_number), el mismo que ve el comensal
-  const BATCH_STATUS_RANK: Record<string, number> = { ENVIADO: 0, PREPARANDO: 1, LISTO: 2, SERVIDO: 3 };
+  // Del más nuevo al más viejo, según el número de envío guardado en la base (el mismo que ve el comensal)
   const displayBatches = batches
-    .map((batch: any, idx: number) => ({ batch, idx }))
-    .sort((a: any, b: any) =>
-      (BATCH_STATUS_RANK[a.batch.status] ?? 0) - (BATCH_STATUS_RANK[b.batch.status] ?? 0) || a.idx - b.idx
-    );
+    .map((batch: any, idx: number) => ({ batch, number: Number(batch.batch_number) || idx + 1 }))
+    .sort((a: any, b: any) => b.number - a.number);
 
   // Total de la cuenta: desde columna total_amount de orders (calculado por trigger en BD, excluye batches CREADO)
   const orderTotal = Number(order.total_amount) || 0;
@@ -679,11 +675,11 @@ const OrderGroupCard: React.FC<{
       <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isCollapsed ? 'max-h-0' : 'max-h-[1200px]'}`}>
         <div className="flex-1 p-6 overflow-y-auto custom-scrollbar bg-white max-h-[55vh]">
           {batches.length > 0 ? (
-            displayBatches.map(({ batch, idx }: { batch: any; idx: number }) => (
+            displayBatches.map(({ batch, number }: { batch: any; number: number }) => (
               <BatchCard 
                 key={batch.id} 
                 batch={batch} 
-                batchNumber={Number(batch.batch_number) || idx + 1}
+                batchNumber={number}
                 onUpdateBatchStatus={onUpdateBatchStatus}
                 onRemoveOrderItem={onRemoveOrderItem}
                 isArchived={propIsClosed}
