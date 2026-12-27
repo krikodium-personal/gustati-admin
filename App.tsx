@@ -5,7 +5,7 @@ import {
   LayoutDashboard, PlusCircle, List, Settings, LogOut, ShoppingBag,
   Eye, Store, Users, Grid, AlertTriangle, Loader2, Globe, ShieldCheck, RefreshCw,
   MessageSquareQuote, BarChart3, Bell, X, CheckCircle2, DollarSign, Menu, FolderTree, Image, BrainCircuit, Percent, Moon, Sun, ChevronDown, Check
-  , ChevronRight
+  , ChevronRight, ArrowLeft
 } from 'lucide-react';
 import CreateItemPage from './pages/CreateItemPage';
 import MenuListPage from './pages/MenuListPage';
@@ -78,7 +78,7 @@ const SidebarLink = ({ to, icon: Icon, label, badgeCount, onNavigate, onMobileCl
       }}
       className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all relative ${isActive ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-500 hover:bg-indigo-50 hover:text-indigo-600'}`}
     >
-      <Icon size={20} />
+      <Icon size={20} className="shrink-0" />
       <span className="font-medium text-sm">{label}</span>
       {hasBadge && (
         <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse"></span>
@@ -528,12 +528,15 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
         {!isChainAdmin && globalNav(close)}
         {managedId && (
           <>
+            {selectedRestaurant?.chain_id && (
+              <div className="mt-4 space-y-2">
+                <SidebarLink to={`/super-admin/chain/${selectedRestaurant.chain_id}`} icon={ArrowLeft} label={`Volver al admin del restaurante ${selectedRestaurant.chains?.name || ''}`.trim()} onMobileClick={close} />
+                <SidebarLink to={`/super-admin/chain/${selectedRestaurant.chain_id}/locals`} icon={Globe} label={`Locales de ${selectedRestaurant.chains?.name || 'restaurante'}`} onMobileClick={close} />
+              </div>
+            )}
             <div className="px-4 py-2 mt-4 text-xs font-black text-gray-400 uppercase tracking-widest truncate">
               {selectedRestaurant?.name || 'Cargando...'}
             </div>
-            {selectedRestaurant?.chain_id && (
-              <SidebarLink to={`/super-admin/chain/${selectedRestaurant.chain_id}/locals`} icon={Globe} label={`Locales de ${selectedRestaurant.chains?.name || 'restaurante'}`} onMobileClick={close} />
-            )}
             <SidebarLink to={`/super-admin/restaurant/${managedId}`} icon={Store} label="Datos del local" onMobileClick={close} />
             {!isChainAdmin && <SidebarLink to={`/super-admin/restaurant/${managedId}/users`} icon={Users} label="Usuarios" onMobileClick={close} />}
             {restaurantNav(close)}
