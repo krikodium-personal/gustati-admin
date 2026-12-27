@@ -464,7 +464,7 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
       <SidebarLink to="/feedback" icon={BarChart3} label="Calidad" onMobileClick={close} />
       <SidebarLink to="/ai-analysis" icon={BrainCircuit} label="Análisis AI" onMobileClick={close} />
 
-      <div className="mt-5 pt-3 border-t border-gray-100">
+      <div className={isSuper ? 'mt-3' : 'mt-5 pt-3 border-t border-gray-100'}>
         <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />
       </div>
     </>
