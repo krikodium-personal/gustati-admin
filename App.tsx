@@ -455,7 +455,7 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
 
       {grupoNav('Productos')}
       {!menuCentral && <SidebarLink to="/create" icon={PlusCircle} label="Añadir producto" onMobileClick={close} />}
-      {!menuCentral && <SidebarLink to="/menu-structure" icon={FolderTree} label="Estructura del menú" onMobileClick={close} />}
+      {!menuCentral && <SidebarLink to="/menu-structure" icon={FolderTree} label={isSuper ? 'Estructura menú' : 'Estructura del menú'} onMobileClick={close} />}
       <SidebarLink to="/menu" icon={List} label="Productos" onMobileClick={close} />
       <SidebarLink to="/banners" icon={Image} label="Banners" onMobileClick={close} />
       <SidebarLink to="/promotions" icon={Percent} label="Promociones" onMobileClick={close} />
@@ -463,10 +463,6 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
       {grupoNav('Estadísticas')}
       <SidebarLink to="/feedback" icon={BarChart3} label="Calidad" onMobileClick={close} />
       <SidebarLink to="/ai-analysis" icon={BrainCircuit} label="Análisis AI" onMobileClick={close} />
-
-      <div className="mt-5 pt-3 border-t border-gray-100">
-        <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />
-      </div>
     </>
   );
 
@@ -534,17 +530,25 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
                 <SidebarLink to={`/super-admin/chain/${selectedRestaurant.chain_id}/locals`} icon={Globe} label={`Locales de ${selectedRestaurant.chains?.name || 'restaurante'}`} onMobileClick={close} />
               </div>
             )}
-            <div className="px-4 py-2 mt-4 text-xs font-black text-gray-400 uppercase tracking-widest truncate">
-              {selectedRestaurant?.name || 'Cargando...'}
+            <div className="mt-4 rounded-2xl border border-gray-100 p-2" role="group" aria-label={`Local ${selectedRestaurant?.name || ''}`}>
+            <div className="px-3 py-3 mb-1 border-b border-gray-100">
+              <p className="font-bold text-lg text-gray-900 leading-tight truncate">{selectedRestaurant?.name || 'Cargando...'}</p>
             </div>
             <SidebarLink to={`/super-admin/restaurant/${managedId}`} icon={Store} label="Datos del local" onMobileClick={close} />
             {!isChainAdmin && <SidebarLink to={`/super-admin/restaurant/${managedId}/users`} icon={Users} label="Usuarios" onMobileClick={close} />}
             {restaurantNav(close)}
+            </div>
+            <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />
           </>
         )}
       </>
     ) : (
-      restaurantNav(close)
+      <>
+        {restaurantNav(close)}
+        <div className="mt-5 pt-3 border-t border-gray-100">
+          <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />
+        </div>
+      </>
     );
 
   const removeToast = (id: string) => {
