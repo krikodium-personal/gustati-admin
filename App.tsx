@@ -437,7 +437,7 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
   const restaurantNav = (close?: () => void) => (
     <>
       <SidebarLink to="/" icon={LayoutDashboard} label="Dashboard" onMobileClick={close} />
-      {isSuper && <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />}
+      <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />
 
       {grupoNav('Salón')}
       <SidebarLink
@@ -465,11 +465,6 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
       <SidebarLink to="/feedback" icon={BarChart3} label="Calidad" onMobileClick={close} />
       <SidebarLink to="/ai-analysis" icon={BrainCircuit} label="Análisis AI" onMobileClick={close} />
 
-      {!isSuper && (
-        <div className="mt-5 pt-3 border-t border-gray-100">
-          <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />
-        </div>
-      )}
     </>
   );
 
