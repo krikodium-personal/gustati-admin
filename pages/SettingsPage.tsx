@@ -6,20 +6,36 @@ import {
   Save, MapPin, CheckCircle2, CreditCard, Link as LinkIcon, Zap,
   ShieldCheck, ExternalLink, Trash2, Key, User
 } from 'lucide-react';
-import { Restaurant, setGlobalRestaurant, PaymentConfig } from '../types';
+import { Restaurant, setGlobalRestaurant, PaymentConfig, Chain } from '../types';
 import { supabase, isSupabaseConfigured } from '../supabase';
 import PlatformFeePanel from '../components/PlatformFeePanel';
 import SlidingPill from '../components/SlidingPill';
+import AlcanceConfig from '../components/AlcanceConfig';
 
 interface SettingsPageProps {
   restaurant: Restaurant | null;
+  /** Configuración del restaurante (cadena) en lugar de la de un local */
+  chain?: Chain;
+  locales?: { id: string; name: string }[];
+  onChainChange?: (cambios: Partial<Chain>) => void;
+  /** Solo nombre y dirección del local: el resto lo define el restaurante */
+  soloDatos?: boolean;
 }
 
-const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
+const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant, chain, locales = [], onChainChange, soloDatos = false }) => {
+  // Dueño de los datos y las cuentas: un restaurante o un local
+  const esCadena = !!chain;
+  const owner = chain ?? restaurant;
+  const ownerCol = esCadena ? 'chain_id' : 'branch_id';
+  const datos = owner as any;
+  // Lo que define el restaurante para todos no se edita desde el local
+  const verInfo = esCadena || restaurant?.chains?.info_scope !== 'chain';
+  const verCobros = esCadena || restaurant?.chains?.payments_scope !== 'chain';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as 'restaurant' | 'payments' | 'taxonomy' | null;
-  const [activeTab, setActiveTab] = useState<'restaurant' | 'payments'>(tabParam || 'restaurant');
+  const [tabElegida, setActiveTab] = useState<'restaurant' | 'payments'>(tabParam === 'payments' ? 'payments' : 'restaurant');
+  const activeTab = soloDatos || !verCobros ? 'restaurant' : !verInfo ? 'payments' : tabElegida;
   
   const updateURL = (params: Record<string, string | null>) => {
     const newParams = new URLSearchParams(searchParams);
@@ -87,16 +103,16 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
 
   useEffect(() => {
     if (isSupabaseConfigured) {
-      if (restaurant) {
-        setRestName(restaurant.name);
-        setRestAddress(restaurant.address || '');
-        setRestInstagram((restaurant as any).instagram_url || '');
-        setRestTiktok((restaurant as any).tiktok_url || '');
-        setRestFacebook((restaurant as any).facebook_url || '');
-        setRestYoutube((restaurant as any).youtube_url || '');
-        setRestWebsite((restaurant as any).website_url || '');
-        setRestContactEmail((restaurant as any).contact_email || '');
-        setPreviewUrl(restaurant.logo_url || null);
+      if (owner) {
+        setRestName(owner.name);
+        setRestAddress(datos.address || '');
+        setRestInstagram(datos.instagram_url || '');
+        setRestTiktok(datos.tiktok_url || '');
+        setRestFacebook(datos.facebook_url || '');
+        setRestYoutube(datos.youtube_url || '');
+        setRestWebsite(datos.website_url || '');
+        setRestContactEmail(datos.contact_email || '');
+        setPreviewUrl(owner.logo_url || null);
         
         fetchPaymentConfig();
         setLoading(false);
@@ -105,7 +121,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
       setLoading(false);
       setErrorMsg("Configura Supabase para gestionar el restaurante.");
     }
-  }, [restaurant]);
+  }, [owner?.id]);
 
   useEffect(() => {
     if (searchParams.get('mp_connected') === '1') {
@@ -121,13 +137,13 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
   }, [searchParams]);
 
   const fetchPaymentConfig = async () => {
-    if (!restaurant?.id) return;
+    if (!owner?.id) return;
     try {
       // Cargar configuración de Mercado Pago
       const { data: mpData, error: mpError } = await supabase
         .from('payment_configs')
-        .select('id, branch_id, key_alias, key_alias_test, token_cbu, token_cbu_test, oauth_test_mode, oauth_requires_reconnect, user_account, oauth_connected_at, token_expires_at, provider, is_active, created_at, platform_fee_bps')
-        .eq('branch_id', restaurant.id)
+        .select('id, branch_id, chain_id, key_alias, key_alias_test, token_cbu, token_cbu_test, oauth_test_mode, oauth_requires_reconnect, user_account, oauth_connected_at, token_expires_at, provider, is_active, created_at, platform_fee_bps')
+        .eq(ownerCol, owner.id)
         .eq('provider', 'mercadopago')
         .maybeSingle();
       
@@ -142,8 +158,8 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
       // Cargar configuración de Transferencia (buscar por cualquier banco de la lista)
       const { data: transferData, error: transferError } = await supabase
         .from('payment_configs')
-        .select('id, branch_id, token_cbu, key_alias, user_account, provider, is_active, created_at')
-        .eq('branch_id', restaurant.id)
+        .select('id, branch_id, chain_id, token_cbu, key_alias, user_account, provider, is_active, created_at')
+        .eq(ownerCol, owner.id)
         .in('provider', bankOptions)
         .maybeSingle();
       
@@ -161,7 +177,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
   };
 
   const handleConnectMercadoPago = async () => {
-    if (!restaurant?.id) return;
+    if (!owner?.id) return;
     setConnectingMp(true);
     setPaymentMessage(null);
     try {
@@ -171,10 +187,10 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
         return;
       }
 
-      const returnUrl = `${window.location.origin}/admin/settings?tab=payments`;
+      const returnUrl = `${window.location.origin}/admin${esCadena ? `/super-admin/chain/${owner.id}` : ''}/settings?tab=payments`;
       const { data, error } = await supabase.functions.invoke('mercadopago-oauth-start', {
         body: {
-          branch_id: restaurant.id,
+          [ownerCol]: owner.id,
           return_url: returnUrl,
           test_mode: mpConnectTestMode,
         },
@@ -193,7 +209,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
   };
 
   const handleDisconnectMP = async () => {
-    if (!restaurant?.id || !paymentConfig) return;
+    if (!owner?.id || !paymentConfig) return;
     if (!confirm("¿Eliminar las credenciales de Mercado Pago? Los cobros automáticos dejarán de funcionar.")) return;
 
     setSavingPayment(true);
@@ -241,7 +257,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
 
   const handleSaveTransferConfig = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!restaurant?.id) return;
+    if (!owner?.id) return;
 
     // Validar banco seleccionado
     if (!transferBank.trim()) {
@@ -263,22 +279,13 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
       const { data: existingTransfer } = await supabase
         .from('payment_configs')
         .select('id, provider')
-        .eq('branch_id', restaurant.id)
+        .eq(ownerCol, owner.id)
         .in('provider', bankOptions)
         .maybeSingle();
 
-      if (existingTransfer) {
-        setTransferMessage({ 
-          type: 'error', 
-          text: `Ya existe una configuración de Transferencia (${existingTransfer.provider}) para este restaurante. Solo se permite una configuración de Transferencia por restaurante.` 
-        });
-        setSavingTransfer(false);
-        return;
-      }
-
       // Guardar el banco en provider y el número de cuenta en user_account
       const payload = {
-        branch_id: restaurant.id,
+        [ownerCol]: owner.id,
         token_cbu: transferCBU.trim(), // token_cbu contiene el CBU
         key_alias: transferAlias.trim(), // key_alias contiene el alias
         user_account: transferAccountNumber.trim(), // user_account contiene el Nro de cuenta
@@ -286,10 +293,8 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
         is_active: true
       };
 
-      // Intentar insertar nuevo registro (no podemos actualizar sin políticas RLS)
-      const { data, error } = await supabase
-        .from('payment_configs')
-        .insert(payload)
+      const tabla = supabase.from('payment_configs') as any;
+      const { data, error } = await (existingTransfer ? tabla.update(payload).eq('id', existingTransfer.id) : tabla.insert(payload))
         .select()
         .single();
 
@@ -309,12 +314,6 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
       setTransferConfig(data);
       setTransferMessage({ type: 'success', text: 'Cuenta de transferencia guardada correctamente.' });
       setErrorMsg(null);
-      
-      // Limpiar formulario después de guardar
-      setTransferCBU('');
-      setTransferAccountNumber('');
-      setTransferAlias('');
-      setTransferBank('');
       
       fetchPaymentConfig();
     } catch (err: any) {
@@ -348,7 +347,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
 
   const updateRestaurantInfo = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!restaurant?.id) return;
+    if (!owner?.id) return;
     setSavingRest(true);
     setRestMessage(null);
 
@@ -356,7 +355,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
       let finalLogoUrl = previewUrl;
       if (selectedFile) {
         const fileExt = selectedFile.name.split('.').pop();
-        const fileName = `${restaurant.id}-${Date.now()}.${fileExt}`;
+        const fileName = `${owner.id}-${Date.now()}.${fileExt}`;
         const { error: uploadError } = await supabase.storage
           .from('logos')
           .upload(fileName, selectedFile);
@@ -365,18 +364,31 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
         finalLogoUrl = urlData.publicUrl;
       }
 
-      const { data: updatedRows, error } = await supabase
-        .from('branches')
-        .update({ name: restName, address: restAddress, logo_url: finalLogoUrl, instagram_url: restInstagram.trim() || null, tiktok_url: restTiktok.trim() || null, facebook_url: restFacebook.trim() || null, youtube_url: restYoutube.trim() || null, website_url: restWebsite.trim() || null, contact_email: restContactEmail.trim() || null })
-        .eq('id', restaurant.id)
+      const propios = { name: restName.trim(), address: restAddress };
+      const compartibles = {
+        logo_url: finalLogoUrl || null,
+        instagram_url: restInstagram.trim() || null,
+        tiktok_url: restTiktok.trim() || null,
+        facebook_url: restFacebook.trim() || null,
+        youtube_url: restYoutube.trim() || null,
+        website_url: restWebsite.trim() || null,
+        contact_email: restContactEmail.trim() || null,
+      };
+      const cambios = esCadena ? compartibles : soloDatos ? propios : { ...propios, ...compartibles };
+      const { data: updatedRows, error } = await (supabase as any)
+        .from(esCadena ? 'chains' : 'branches')
+        .update(cambios)
+        .eq('id', owner.id)
         .select('id');
 
       if (error) throw error;
-      if (!updatedRows || updatedRows.length === 0) throw new Error('Tu usuario no tiene permiso para modificar este restaurante.');
+      if (!updatedRows || updatedRows.length === 0) throw new Error(`Tu usuario no tiene permiso para modificar este ${esCadena ? 'restaurante' : 'local'}.`);
 
-      const updatedRest: Restaurant = { ...restaurant, name: restName, address: restAddress, logo_url: finalLogoUrl || undefined, instagram_url: restInstagram.trim() || undefined, tiktok_url: restTiktok.trim() || undefined, facebook_url: restFacebook.trim() || undefined, youtube_url: restYoutube.trim() || undefined, website_url: restWebsite.trim() || undefined, contact_email: restContactEmail.trim() || undefined } as Restaurant;
-      setGlobalRestaurant(updatedRest);
-      setRestMessage({ type: 'success', text: 'Información del local actualizada correctamente.' });
+      setSelectedFile(null);
+      setPreviewUrl(finalLogoUrl || null);
+      if (esCadena) onChainChange?.(cambios as Partial<Chain>);
+      else setGlobalRestaurant({ ...restaurant, ...cambios } as Restaurant);
+      setRestMessage({ type: 'success', text: esCadena ? 'Información del restaurante guardada.' : 'Información del local actualizada correctamente.' });
     } catch (err: any) {
       setRestMessage({ type: 'error', text: err.message || 'Error al guardar cambios.' });
     } finally {
@@ -384,7 +396,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
     }
   };
 
-  if (!restaurant && isSupabaseConfigured) {
+  if (!owner && isSupabaseConfigured) {
     return (
       <div className="flex flex-col items-center justify-center py-40 gap-4">
         <Loader2 className="animate-spin text-indigo-600" size={48} />
@@ -397,12 +409,13 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Configuración</h1>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">{soloDatos ? 'Datos del local' : 'Configuración'}</h1>
           <p className="text-gray-500 mt-1 flex items-center gap-2">
-            Gestiona tu cuenta de <strong className="text-indigo-600">{restaurant?.name || 'Cargando...'}</strong>
+            Gestiona tu cuenta de <strong className="text-indigo-600">{owner?.name || 'Cargando...'}</strong>
           </p>
         </div>
         
+        {!soloDatos && verInfo && verCobros && (
         <div className="relative flex bg-white p-1 rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
            <SlidingPill active={activeTab} className="bg-indigo-600 rounded-xl shadow-lg" />
            <button 
@@ -410,7 +423,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
             data-active={activeTab === 'restaurant'}
             className={`relative z-10 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors duration-[250ms] flex items-center gap-2 whitespace-nowrap ${activeTab === 'restaurant' ? 'text-white' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
            >
-            <Store size={14} /> Información Local
+            <Store size={14} /> {esCadena ? 'Información' : 'Información Local'}
            </button>
            <button 
             onClick={() => { setActiveTab('payments'); updateURL({ tab: 'payments' }); }}
@@ -420,24 +433,39 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
             <CreditCard size={14} /> Medios de Pago
            </button>
         </div>
+        )}
       </div>
 
-      {activeTab === 'restaurant' ? (
+      {chain && (
+        <AlcanceConfig
+          key={activeTab}
+          chainId={chain.id}
+          campo={activeTab === 'restaurant' ? 'info_scope' : 'payments_scope'}
+          valor={(activeTab === 'restaurant' ? chain.info_scope : chain.payments_scope) || 'local'}
+          locales={locales}
+          bloqueo={activeTab === 'payments' && !paymentConfig && !transferConfig ? 'Para que todos cobren en la cuenta del restaurante, primero conecta Mercado Pago o carga una cuenta de transferencia aquí abajo.' : null}
+          onCambio={v => onChainChange?.({ [activeTab === 'restaurant' ? 'info_scope' : 'payments_scope']: v })}
+        />
+      )}
+
+      {!verInfo && !verCobros && !soloDatos ? (
+        <p className="bg-white rounded-2xl border border-gray-100 p-6 text-gray-600">La configuración de este local la define el restaurante.</p>
+      ) : activeTab === 'restaurant' ? (
         <>
         <div className="bg-white rounded-[3rem] border border-gray-100 shadow-xl overflow-hidden animate-in slide-in-from-right-4">
            <div className="bg-gray-50 px-12 py-8 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Store size={20} className="text-indigo-600" />
-                <h2 className="text-xl font-black text-gray-900 tracking-tight">Ficha del Local</h2>
+                <h2 className="text-xl font-black text-gray-900 tracking-tight">{esCadena ? 'Ficha del Restaurante' : 'Ficha del Local'}</h2>
               </div>
-              <span className="px-3 py-1 bg-indigo-50 text-indigo-700 text-[10px] font-black uppercase tracking-widest rounded-full border border-indigo-100">
+              {!esCadena && <span className="px-3 py-1 bg-indigo-50 text-indigo-700 text-[10px] font-black uppercase tracking-widest rounded-full border border-indigo-100">
                 Plan {restaurant?.plan}
-              </span>
+              </span>}
            </div>
            
            <form onSubmit={updateRestaurantInfo} className="p-12 space-y-10">
              <div className="flex flex-col md:flex-row gap-12 items-start">
-               <div className="flex flex-col items-center gap-4">
+               {!soloDatos && <div className="flex flex-col items-center gap-4">
                  <div 
                    onClick={() => logoInputRef.current?.click()}
                    className="w-44 h-44 rounded-[2.5rem] bg-gray-100 border-4 border-white shadow-xl overflow-hidden cursor-pointer group relative"
@@ -456,10 +484,11 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
                  </div>
                  <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoChange} />
                  <p className="text-[9px] font-black uppercase text-gray-400 tracking-widest">Formatos: JPG, PNG (máx 2MB)</p>
-               </div>
+               </div>}
 
                <div className="flex-1 space-y-8 w-full">
                  <div className="grid grid-cols-1 gap-8">
+                   {!esCadena && <>
                    <div className="space-y-2">
                      <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-1">Nombre Comercial</label>
                      <div className="relative">
@@ -486,6 +515,8 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
                         />
                      </div>
                    </div>
+                   </>}
+                   {!soloDatos && <>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <div className="space-y-2">
                        <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-1">Instagram</label>
@@ -548,6 +579,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
                      </div>
                    </div>
                    <p className="text-[10px] text-gray-400 ml-1 -mt-2">Se muestran al comensal en la pantalla final de agradecimiento.</p>
+                   </>}
                  </div>
                </div>
              </div>
@@ -574,9 +606,9 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ restaurant }) => {
            </form>
         </div>
 
-        {restaurant?.chain_id && (
+        {!soloDatos && (chain?.id || restaurant?.chain_id) && (
           <PlatformFeePanel
-            chainId={restaurant.chain_id}
+            chainId={(chain?.id || restaurant?.chain_id)!}
             editable={false}
             title="Comisión Gustati.app"
             subtitle="Tramos por volumen del mes. La define el equipo Gustati.app; se liquida aparte (no se descuenta en Mercado Pago)."

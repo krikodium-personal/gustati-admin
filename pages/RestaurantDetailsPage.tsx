@@ -39,7 +39,7 @@ const RestaurantDetailsPage: React.FC<{ isSuper?: boolean }> = ({ isSuper = true
   const fetchRestaurant = async () => {
     const { data, error } = await supabase
       .from('branches')
-      .select('*')
+      .select('*, chains(info_scope)')
       .eq('id', id)
       .single();
     
@@ -378,6 +378,7 @@ const RestaurantDetailsPage: React.FC<{ isSuper?: boolean }> = ({ isSuper = true
               </div>
               <input type="file" id="logo-upload" className="hidden" accept="image/*" onChange={handleFileChange} />
               <p className="text-[9px] font-black uppercase text-gray-400 tracking-widest">Click para cambiar logo</p>
+              {(restaurant as any)?.chains?.info_scope === 'chain' && <p className="text-xs text-gray-500 max-w-[11rem] text-center">Los comensales ven el logo del restaurante, no este.</p>}
             </div>
 
             <div className="flex-1 space-y-6 w-full">

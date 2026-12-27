@@ -5,11 +5,12 @@ import {
   LayoutDashboard, PlusCircle, List, Settings, LogOut, ShoppingBag,
   Eye, Store, Users, Grid, AlertTriangle, Loader2, Globe, ShieldCheck, RefreshCw,
   MessageSquareQuote, BarChart3, Bell, X, CheckCircle2, DollarSign, Menu, FolderTree, Image, BrainCircuit, Percent, Moon, Sun, ChevronDown, Check
-  , ChevronRight, ArrowLeft
+  , ChevronRight, ArrowLeft, Receipt
 } from 'lucide-react';
 import CreateItemPage from './pages/CreateItemPage';
 import MenuListPage from './pages/MenuListPage';
 import SettingsPage from './pages/SettingsPage';
+import ChainSettingsPage from './pages/ChainSettingsPage';
 import MenuStructurePage from './pages/MenuStructurePage';
 import OrdersPage from './pages/OrdersPage';
 import WaitersPage from './pages/WaitersPage';
@@ -157,7 +158,7 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
 
   useEffect(() => {
     if (managedId) {
-      supabase.from('branches').select('*, chains(name, menu_mode)').eq('id', managedId).single()
+      supabase.from('branches').select('*, chains(name, menu_mode, info_scope, payments_scope)').eq('id', managedId).single()
         .then(({ data }) => {
           if (data) setGlobalRestaurant(data as unknown as Restaurant);
           setSelectedRestaurant(data || null);
@@ -437,7 +438,9 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
   const restaurantNav = (close?: () => void) => (
     <>
       <SidebarLink to="/" icon={LayoutDashboard} label="Dashboard" onMobileClick={close} />
-      <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />
+      {/* Con la información del restaurante, al administrador del local le quedan el nombre y la dirección */}
+      {!isSuper && infoDelRestaurante && <SidebarLink to="/local" icon={Store} label="Datos del local" onMobileClick={close} />}
+      {!(infoDelRestaurante && cobrosDelRestaurante) && <SidebarLink to="/settings" icon={Settings} label="Configuración" onMobileClick={close} />}
 
       {grupoNav('Salón')}
       <SidebarLink
@@ -468,6 +471,8 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
     </>
   );
 
+  const infoDelRestaurante = restaurant?.chains?.info_scope === 'chain';
+  const cobrosDelRestaurante = restaurant?.chains?.payments_scope === 'chain';
   const menuCentral = !!restaurant?.chains?.menu_mode && restaurant.chains.menu_mode !== 'per_local';
 
   const chainNav = (close?: () => void) => (
@@ -490,7 +495,8 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
       <div className="my-3 mx-2 border-t border-gray-100" role="separator" />
       <SidebarLink to={`/super-admin/chain/${chainIdFromPath}/banners`} icon={Image} label="Banners" onMobileClick={close} />
       <SidebarLink to={`/super-admin/chain/${chainIdFromPath}/promotions`} icon={Percent} label="Promociones" onMobileClick={close} />
-      <SidebarLink to={`/super-admin/chain/${chainIdFromPath}/account`} icon={Settings} label="Mi cuenta" onMobileClick={close} />
+      {canManageUsers && <SidebarLink to={`/super-admin/chain/${chainIdFromPath}/settings`} icon={Settings} label="Configuración" onMobileClick={close} />}
+      <SidebarLink to={`/super-admin/chain/${chainIdFromPath}/account`} icon={Receipt} label="Mi cuenta" onMobileClick={close} />
       {chainInfo && chainInfo.menu_mode !== 'per_local' && (
         <>
           <div className="px-4 pt-4 pb-1 text-[10px] font-black text-gray-300 uppercase tracking-widest">Menú central</div>
@@ -957,7 +963,7 @@ const App: React.FC = () => {
         }
         setProfile({ ...p, branch_ids: ids } as Profile);
         if (activo) {
-          const { data: r } = await supabase.from('branches').select('*, chains(name, menu_mode)').eq('id', activo).maybeSingle();
+          const { data: r } = await supabase.from('branches').select('*, chains(name, menu_mode, info_scope, payments_scope)').eq('id', activo).maybeSingle();
           if (r) { setRestaurant(r); setGlobalRestaurant(r); }
         }
       }
@@ -994,6 +1000,7 @@ const App: React.FC = () => {
                     {(profile.role === 'super_admin' || profile.role === 'chain_admin') && <Route path="/super-admin/chain/:chainId/users" element={<ChainUsersPage isSuper={profile.role === 'super_admin'} />} />}
                     <Route path="/super-admin/chain/:chainId/analysis" element={<ChainAnalysisPage />} />
                     {(profile.role === 'super_admin' || profile.role === 'chain_admin') && <Route path="/super-admin/chain/:chainId/account" element={<MiCuentaPage isSuper={profile.role === 'super_admin'} />} />}
+                    {(profile.role === 'super_admin' || profile.role === 'chain_admin') && <Route path="/super-admin/chain/:chainId/settings" element={<ChainSettingsPage />} />}
                     <Route path="/super-admin/chain/:chainId/menu" element={<MenuListPage />} />
                     <Route path="/super-admin/chain/:chainId/create" element={<CreateItemPage />} />
                     <Route path="/super-admin/chain/:chainId/edit/:id" element={<CreateItemPage />} />
@@ -1033,6 +1040,7 @@ const App: React.FC = () => {
                     <Route path="/ai-analysis" element={<AiAnalysisPage />} />
                     <Route path="/menu-structure" element={<MenuStructurePage restaurant={restaurant} />} />
                     <Route path="/settings" element={<SettingsPage restaurant={restaurant} />} />
+                    <Route path="/local" element={<SettingsPage restaurant={restaurant} soloDatos />} />
                     <Route path="*" element={<Navigate to="/" />} />
                   </>
                 )}

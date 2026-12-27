@@ -11,15 +11,6 @@ import './dashboard.css';
 
 const db: any = supabase;
 
-const REDES = [
-  { key: 'instagram', label: 'Instagram', placeholder: '@turestaurante o URL' },
-  { key: 'tiktok', label: 'TikTok', placeholder: '@turestaurante o URL' },
-  { key: 'facebook', label: 'Facebook', placeholder: 'usuario o URL' },
-  { key: 'youtube', label: 'YouTube', placeholder: '@canal o URL' },
-  { key: 'website', label: 'Sitio web', placeholder: 'https://…' },
-] as const;
-type RedKey = typeof REDES[number]['key'];
-type Scope = Record<string, 'chain' | 'local'>;
 const DOM = [
   { key: 'province', label: 'Provincia', width: 230 },
   { key: 'locality', label: 'Localidad', width: 230 },
@@ -63,8 +54,6 @@ const MiCuentaPage: React.FC<{ isSuper: boolean }> = ({ isSuper }) => {
   const [errorLoc, setErrorLoc] = useState(false);
   const [codigos, setCodigos] = useState<CodigoPostal[]>([]);
   const [dom, setDom] = useState<Record<DomKey, string>>({ postal_code: '', province: '', locality: '', street: '', street_number: '', floor: '', unit: '' });
-  const [urls, setUrls] = useState<Record<RedKey, string>>({ instagram: '', tiktok: '', facebook: '', youtube: '', website: '' });
-  const [scope, setScope] = useState<Scope>({});
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const logoInput = useRef<HTMLInputElement>(null);
@@ -111,8 +100,6 @@ const MiCuentaPage: React.FC<{ isSuper: boolean }> = ({ isSuper }) => {
       setPaisCuenta(f.data?.country || 'AR');
       setTaxId(f.data?.tax_id || '');
       setDom(Object.fromEntries(DOM.map(d => [d.key, f.data?.[d.key] || ''])) as Record<DomKey, string>);
-      setUrls({ instagram: c.data.instagram_url || '', tiktok: c.data.tiktok_url || '', facebook: c.data.facebook_url || '', youtube: c.data.youtube_url || '', website: c.data.website_url || '' });
-      setScope((c.data.social_scope || {}) as Scope);
     }
     setPlans(p.data || []);
     setCuenta(a.data || null);
@@ -171,9 +158,7 @@ const MiCuentaPage: React.FC<{ isSuper: boolean }> = ({ isSuper }) => {
     setSaving(true); setMsgDatos(null);
     const cambios: Record<string, any> = {
       name: name.trim(),
-      social_scope: Object.fromEntries(Object.entries(scope).filter(([, v]) => v === 'chain')),
     };
-    REDES.forEach(r => { cambios[`${r.key}_url`] = urls[r.key].trim() || null; });
     if (logoFile) {
       const nombre = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${logoFile.name.split('.').pop()}`;
       const { error: upErr } = await supabase.storage.from('logos').upload(nombre, logoFile);
@@ -355,34 +340,7 @@ const MiCuentaPage: React.FC<{ isSuper: boolean }> = ({ isSuper }) => {
         {pais === 'AR' && <p className="gd-muted" style={{ fontSize: 12, margin: '8px 0 0' }}>Las sugerencias de código postal vienen de GeoNames (CC BY 4.0) y pueden no estar completas: revísalas. Localidades: Georef, datos.gob.ar.</p>}
         <p className="gd-muted" style={{ margin: '4px 0 0' }}>{pais === 'AR' ? 'Empresa de Argentina: el plan y los créditos de IA se cobran en pesos.' : 'Empresa fuera de Argentina: el plan y los créditos de IA se cobran en dólares.'}</p>
 
-        <div>
-          <h3 style={{ fontWeight: 500, margin: '8px 0 4px' }}>Redes sociales y sitio web</h3>
-          <p className="gd-muted">Para cada una elige si es la misma en todos los locales o si cada local tiene la suya. Las generales reemplazan a las de los locales cuando el comensal las ve.</p>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {REDES.map(r => {
-            const general = scope[r.key] === 'chain';
-            return (
-              <div key={r.key} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 120px) auto 1fr', gap: 12, alignItems: 'center' }}>
-                <span style={{ fontWeight: 500 }}>{r.label}</span>
-                <div role="group" aria-label={`Alcance de ${r.label}`} style={{ display: 'inline-flex', border: '1px solid var(--gd-line)', borderRadius: 8, overflow: 'hidden' }}>
-                  {([['chain', 'General'], ['local', 'Por local']] as const).map(([v, t]) => {
-                    const activo = (v === 'chain') === general;
-                    return (
-                      <button key={v} type="button" aria-pressed={activo} onClick={() => setScope(s => ({ ...s, [r.key]: v }))}
-                        style={{ padding: '10px 14px', minHeight: 44, border: 0, cursor: 'pointer', font: 'inherit', background: activo ? 'var(--gd-accent-strong)' : 'transparent', color: activo ? '#fff' : 'var(--gd-text)' }}>{t}</button>
-                    );
-                  })}
-                </div>
-                {general ? (
-                  <input className="gd-input" aria-label={`${r.label} de la cadena`} value={urls[r.key]} placeholder={r.placeholder} onChange={e => setUrls(u => ({ ...u, [r.key]: e.target.value }))} />
-                ) : (
-                  <span className="gd-muted">Cada local la define en su ficha (<Link to={`/super-admin/chain/${chain.id}/locals`} style={{ textDecoration: 'underline' }}>Locales</Link>).</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <p className="gd-muted">Las redes, el contacto y los medios de pago están en <Link to={`/super-admin/chain/${chain.id}/settings`} style={{ textDecoration: 'underline' }}>Configuración</Link>.</p>
 
         <Msg m={msgDatos} />
         <div className="gd-fee-actions">

@@ -10,10 +10,13 @@ export interface Restaurant {
   access_code?: string;
   plan: 'Basic' | 'Premium' | 'Enterprise';
   chain_id?: string | null;
-  chains?: { name: string; menu_mode?: MenuMode } | null;
+  chains?: { name: string; menu_mode?: MenuMode; info_scope?: ConfigScope; payments_scope?: ConfigScope } | null;
 }
 
 // Restaurante (cadena): agrupa uno o más locales. Cada fila de "branches" en la base es un LOCAL.
+// De quién es la configuración que se usa: una sola del restaurante, o la de cada local
+export type ConfigScope = 'chain' | 'local';
+
 export type MenuMode = 'shared' | 'shared_local_prices' | 'per_local';
 
 export interface Chain {
@@ -21,6 +24,14 @@ export interface Chain {
   name: string;
   logo_url?: string | null;
   menu_mode: MenuMode;
+  info_scope?: ConfigScope;
+  payments_scope?: ConfigScope;
+  contact_email?: string | null;
+  instagram_url?: string | null;
+  tiktok_url?: string | null;
+  facebook_url?: string | null;
+  youtube_url?: string | null;
+  website_url?: string | null;
 }
 
 export const MENU_MODES: { value: MenuMode; title: string; description: string }[] = [
@@ -55,7 +66,8 @@ export const setGlobalRestaurant = (r: Restaurant) => {
 // Added missing PaymentConfig interface for payment gateway settings
 export interface PaymentConfig {
   id: string;
-  branch_id: string;
+  branch_id: string | null;
+  chain_id?: string | null;
   token_cbu: string | null; // Para MP: access token, Para Transferencia: CBU
   key_alias: string | null; // Para MP: public key, Para Transferencia: alias
   user_account: string | null; // Para MP: user ID, Para Transferencia: "Banco|NroCuenta"
