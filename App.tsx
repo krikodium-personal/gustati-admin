@@ -110,6 +110,10 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
   // Administrador a nivel restaurante: ve todos los locales de su restaurante, pero no el panel global
   const isChainAdmin = isChainLevel(profile);
   const isSuper = profile?.role === 'super_admin' || isChainAdmin;
+  // Inicio del panel según quién entra; a él lleva el logo del menú
+  const inicio = profile?.role === 'super_admin' ? '/super-admin'
+    : isChainAdmin ? `/super-admin/chain/${profile?.chain_id}`
+    : '/';
   const isViewer = profile?.role === 'viewer';
   const canManageUsers = profile?.role === 'super_admin' || profile?.role === 'chain_admin';
   const restaurantIdFromPath = location.pathname.match(/^\/super-admin\/restaurant\/([^/]+)/)?.[1];
@@ -637,13 +641,15 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
       >
         <div className="flex items-center justify-between mb-10">
           <div className="flex items-center justify-center space-x-3 min-w-0 flex-1">
-            {restaurant?.logo_url ? (
-              <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-gray-100 shrink-0 flex items-center justify-center border border-gray-100">
-                <img src={restaurant.logo_url} alt={restaurant.name} className="w-full h-full object-cover" />
-              </div>
-            ) : (
-              <img src={logoIso} alt="Gustati.app" className="w-[60px] h-[60px] shrink-0" />
-            )}
+            <Link to={inicio} onClick={() => setIsMobileMenuOpen(false)} aria-label="Ir al inicio" title="Ir al inicio" className="rounded-full shrink-0 transition-opacity hover:opacity-80">
+              {restaurant?.logo_url ? (
+                <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-gray-100 shrink-0 flex items-center justify-center border border-gray-100">
+                  <img src={restaurant.logo_url} alt={restaurant.name} className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <img src={logoIso} alt="Gustati.app" className="w-[60px] h-[60px] shrink-0" />
+              )}
+            </Link>
           </div>
           <button
             onClick={() => setIsMobileMenuOpen(false)}
@@ -671,13 +677,15 @@ const Layout: React.FC<{ children: React.ReactNode, profile: Profile | null, res
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <aside className="w-64 shrink-0 bg-white border-r border-gray-100 hidden md:flex flex-col p-6 overflow-y-auto">
           <div className="flex items-center justify-center space-x-3 mb-10 min-w-0">
-            {restaurant?.logo_url ? (
-              <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-gray-100 shrink-0 flex items-center justify-center border border-gray-100">
-                <img src={restaurant.logo_url} alt={restaurant.name} className="w-full h-full object-cover" />
-              </div>
-            ) : (
-              <img src={logoIso} alt="Gustati.app" className="w-[60px] h-[60px] shrink-0" />
-            )}
+            <Link to={inicio} aria-label="Ir al inicio" title="Ir al inicio" className="rounded-full shrink-0 transition-opacity hover:opacity-80">
+              {restaurant?.logo_url ? (
+                <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-gray-100 shrink-0 flex items-center justify-center border border-gray-100">
+                  <img src={restaurant.logo_url} alt={restaurant.name} className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <img src={logoIso} alt="Gustati.app" className="w-[60px] h-[60px] shrink-0" />
+              )}
+            </Link>
           </div>
           <nav className="space-y-2 flex-1">
           {renderNav()}
